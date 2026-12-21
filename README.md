@@ -1,4 +1,4 @@
-<p align="center"><a href="https://fresns.org" target="_blank"><img src="https://assets.fresns.com/images/logos/fresns.png" width="300"></a></p>
+<p align="center"><a href="https://fresns.org" target="_blank"><img src="https://assets.fresns.org/images/logos/fresns.png" width="300"></a></p>
 
 <p align="center">
 <img src="https://img.shields.io/badge/Platform-Web-blue" alt="Platform">
@@ -12,8 +12,8 @@
 Fresns is a free and open source social network service software, a general-purpose community product designed for cross-platform, and supports flexible and diverse content forms. It conforms to the trend of the times, satisfies a variety of operating scenarios, is more open and easier to re-development.
 
 - Users should read the [installation](https://fresns.org/guide/install.html) and [operating](https://fresns.org/intro/operating.html) documentation.
-- Extensions developers should read the [extension documentation](https://docs.fresns.com/open-source/extensions/) and [database structure](https://docs.fresns.com/open-source/database/).
-- For client developers (web or app), please read the [API reference](https://docs.fresns.com/clients/api/) documentation.
+- Extensions developers should read the [extension documentation](https://docs.fresns.org/extensions/development/) and [database structure](https://docs.fresns.org/extensions/database/).
+- For client developers (web or app), please read the [API reference](https://docs.fresns.org/clients/api/) documentation.
 
 ## Sponsors
 
@@ -29,5 +29,5 @@ composer require fresns/website-engine
 
 ## Reference
 
-- [https://docs.fresns.com/clients/sdk/theme/](https://docs.fresns.com/clients/sdk/theme/)
+- [https://docs.fresns.org/clients/sdk/theme/](https://docs.fresns.org/clients/sdk/theme/)
 - [https://github.com/fresns/client-website-themes](https://github.com/fresns/client-website-themes)
