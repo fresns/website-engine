@@ -247,7 +247,8 @@ class DataHelper
         $versionKey = "{$baseKey}_{$langTag}";
         $version = CacheHelper::get($versionKey, $cacheTag);
 
-        if (empty($version)) {
+        // before the version was introduced, this key held the content list (array), which may still be cached after an upgrade
+        if (! is_string($version) || empty($version)) {
             $version = Str::random(8);
 
             $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_ALL, 360);
