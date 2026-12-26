@@ -8,8 +8,6 @@
 
 namespace Fresns\WebsiteEngine\Http\Controllers;
 
-use App\Helpers\CacheHelper;
-use App\Models\File;
 use App\Utilities\ConfigUtility;
 use Fresns\WebsiteEngine\Exceptions\ErrorException;
 use Fresns\WebsiteEngine\Helpers\DataHelper;
@@ -117,7 +115,7 @@ class EditorController extends Controller
         if ($did) {
             // comment_editor_service
             if (fs_config('comment_editor_service')) {
-                $pluginUrl = DataHelper::getEditorUrl(fs_config('comment_editor_service'), 'comment', $did, $pid);
+                $pluginUrl = DataHelper::getEditorUrl(fs_config('comment_editor_service'), 'comment', $did, $cid, $pid);
 
                 return redirect()->to($pluginUrl);
             }
@@ -175,7 +173,7 @@ class EditorController extends Controller
 
         // comment_editor_service
         if (fs_config('comment_editor_service')) {
-            $pluginUrl = DataHelper::getEditorUrl(fs_config('comment_editor_service'), 'comment', $did, $pid);
+            $pluginUrl = DataHelper::getEditorUrl(fs_config('comment_editor_service'), 'comment', $did, null, $pid);
 
             return redirect()->to($pluginUrl);
         }
@@ -198,23 +196,7 @@ class EditorController extends Controller
         };
 
         // editor configs
-        $uid = fs_user('detail.uid');
-        $langTag = fs_theme('lang');
-
-        $cacheKey = "fresns_web_{$type}_editor_configs_{$uid}_{$langTag}";
-        $cacheTags = ['fresnsWeb', 'fresnsWebConfigs'];
-
-        // get cache
-        $configs = CacheHelper::get($cacheKey, $cacheTags);
-
-        if (empty($configs)) {
-            $result = HttpHelper::get("/api/fresns/v1/editor/{$type}/configs");
-
-            $configs = data_get($result, 'data');
-
-            $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_IMAGE);
-            CacheHelper::put($configs, $cacheKey, $cacheTags, $cacheTime);
-        }
+        $configs = DataHelper::getEditorConfigs($type);
 
         // draft
         $draftDetail = MeInterface::getDraftDetail($type, $did);

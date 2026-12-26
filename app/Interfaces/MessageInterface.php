@@ -16,7 +16,8 @@ use Illuminate\Http\Request;
 
 class MessageInterface
 {
-    public static function list(): array
+    // conversations: all conversations, pinConversations: pinned only
+    public static function list(?array $query = []): array
     {
         if (is_remote_api()) {
             $requests = [
@@ -24,17 +25,16 @@ class MessageInterface
                     'name' => 'conversations',
                     'method' => 'GET',
                     'path' => '/api/fresns/v1/conversation/list',
-                    'params' => [
-                        'isPin' => false,
-                    ],
+                    'params' => $query,
                 ],
                 [
                     'name' => 'pinConversations',
                     'method' => 'GET',
                     'path' => '/api/fresns/v1/conversation/list',
                     'params' => [
-                        'isPin' => true,
+                        'pinned' => true,
                     ],
+                    'optional' => true,
                 ],
             ];
 
@@ -44,11 +44,9 @@ class MessageInterface
         }
 
         try {
-            $request = Request::create('/api/fresns/v1/conversation/list', 'GET', [
-                'isPin' => false,
-            ]);
+            $request = Request::create('/api/fresns/v1/conversation/list', 'GET', $query);
             $pinRequest = Request::create('/api/fresns/v1/conversation/list', 'GET', [
-                'isPin' => true,
+                'pinned' => true,
             ]);
 
             $apiController = new ConversationController();
@@ -78,9 +76,7 @@ class MessageInterface
                 throw new ErrorException($results['conversations']['message'], $results['conversations']['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;
@@ -103,8 +99,9 @@ class MessageInterface
                 ],
                 [
                     'name' => 'markAllAsRead',
-                    'method' => 'GET',
+                    'method' => 'PATCH',
                     'path' => "/api/fresns/v1/conversation/{$uidOrUsername}/read-status",
+                    'optional' => true,
                 ],
             ];
 
@@ -148,9 +145,7 @@ class MessageInterface
             $markAllAsReadRequest = Request::create("/api/fresns/v1/conversation/{$uidOrUsername}/read-status", 'PATCH');
             $apiController->readStatus($uidOrUsername, $markAllAsReadRequest);
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;
@@ -179,9 +174,7 @@ class MessageInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;

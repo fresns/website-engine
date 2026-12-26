@@ -44,9 +44,7 @@ class TimelineInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -79,9 +77,7 @@ class TimelineInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;

@@ -86,7 +86,7 @@ Route::middleware([
             Route::get('blocking', [GroupController::class, 'blocking'])->name('blocking');
         });
         Route::name('group.')->prefix($configs['website_group_detail_path'].'/{gid}')->withoutMiddleware([AccountAuthorize::class, UserAuthorize::class])->group(function () {
-            Route::get('/', [GroupController::class, 'detail'])->name('detail');
+            Route::get('{type?}', [GroupController::class, 'detail'])->whereIn('type', ['posts', 'comments'])->name('detail');
             Route::get('likers', [GroupController::class, 'detailLikers'])->name('detail.likers');
             Route::get('dislikers', [GroupController::class, 'detailDislikers'])->name('detail.dislikers');
             Route::get('followers', [GroupController::class, 'detailFollowers'])->name('detail.followers');
@@ -103,7 +103,7 @@ Route::middleware([
             Route::get('blocking', [HashtagController::class, 'blocking'])->name('blocking');
         });
         Route::name('hashtag.')->prefix($configs['website_hashtag_detail_path'].'/{htid}')->withoutMiddleware([AccountAuthorize::class, UserAuthorize::class])->group(function () {
-            Route::get('/', [HashtagController::class, 'detail'])->name('detail');
+            Route::get('{type?}', [HashtagController::class, 'detail'])->whereIn('type', ['posts', 'comments'])->name('detail');
             Route::get('likers', [HashtagController::class, 'detailLikers'])->name('detail.likers');
             Route::get('dislikers', [HashtagController::class, 'detailDislikers'])->name('detail.dislikers');
             Route::get('followers', [HashtagController::class, 'detailFollowers'])->name('detail.followers');
@@ -120,7 +120,7 @@ Route::middleware([
             Route::get('blocking', [GeotagController::class, 'blocking'])->name('blocking');
         });
         Route::name('geotag.')->prefix($configs['website_geotag_detail_path'].'/{gtid}')->withoutMiddleware([AccountAuthorize::class, UserAuthorize::class])->group(function () {
-            Route::get('/', [GeotagController::class, 'detail'])->name('detail');
+            Route::get('{type?}', [GeotagController::class, 'detail'])->whereIn('type', ['posts', 'comments'])->name('detail');
             Route::get('likers', [GeotagController::class, 'detailLikers'])->name('detail.likers');
             Route::get('dislikers', [GeotagController::class, 'detailDislikers'])->name('detail.dislikers');
             Route::get('followers', [GeotagController::class, 'detailFollowers'])->name('detail.followers');

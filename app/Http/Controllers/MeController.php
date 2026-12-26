@@ -8,6 +8,7 @@
 
 namespace Fresns\WebsiteEngine\Http\Controllers;
 
+use Fresns\WebsiteEngine\Helpers\DataHelper;
 use Fresns\WebsiteEngine\Helpers\HttpHelper;
 use Fresns\WebsiteEngine\Helpers\QueryHelper;
 use Fresns\WebsiteEngine\Interfaces\MeInterface;
@@ -93,7 +94,7 @@ class MeController extends Controller
     // logout
     public function logout(Request $request)
     {
-        $redirectURL = $request->get('redirectURL') ?? route('fresns.home');
+        $redirectURL = DataHelper::getRedirectUrl($request->redirectURL);
 
         $result = HttpHelper::delete('/api/fresns/v1/account/auth-token');
 

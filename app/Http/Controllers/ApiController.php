@@ -10,12 +10,10 @@ namespace Fresns\WebsiteEngine\Http\Controllers;
 
 use App\Helpers\CacheHelper;
 use App\Utilities\ConfigUtility;
-use Fresns\WebsiteEngine\Exceptions\ErrorException;
 use Fresns\WebsiteEngine\Helpers\DataHelper;
 use Fresns\WebsiteEngine\Helpers\HttpHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Str;
 
@@ -99,34 +97,18 @@ class ApiController extends Controller
     {
         $endpointPath = Str::of($path)->start('/')->toString();
 
-        $baseUrl = HttpHelper::getBaseUrl();
-        $headers = HttpHelper::getHeaders();
-
-        $apiUrl = $baseUrl.$endpointPath;
-
         $file = $request->file('file') ?? $request->file('image');
 
+        $parameters = $request->all();
+        $files = [];
         if ($file) {
             $paramKeyName = $endpointPath == '/api/fresns/v1/common/file/upload' ? 'file' : 'image';
-            $filteredData = $request->except(['file', 'image']);
 
-            $response = Http::withHeaders($headers)->attach(
-                $paramKeyName,
-                fopen($file->getPathname(), 'r'),
-                $file->getClientOriginalName(),
-                [
-                    'Content-Type' => $file->getMimeType(),
-                ],
-            )->post($apiUrl, $filteredData);
-        } else {
-            $response = Http::withHeaders($headers)->post($apiUrl, $request->all());
+            $parameters = $request->except(['file', 'image']);
+            $files = [$paramKeyName => $file];
         }
 
-        if (! $response->ok()) {
-            throw new ErrorException('Operation failed, please try again', 30008);
-        }
-
-        $result = $response->json();
+        $result = HttpHelper::request('post', $endpointPath, $parameters, $files);
 
         // Account and User Login
         if ($result['code'] == 0 && in_array($endpointPath, [
@@ -150,7 +132,7 @@ class ApiController extends Controller
         }
 
         // success
-        $redirectURL = $request->redirectURL ?? route('fresns.home');
+        $redirectURL = DataHelper::getRedirectUrl($request->redirectURL);
 
         return redirect()->intended($redirectURL)->with('success', $result['message']);
     }
@@ -176,7 +158,7 @@ class ApiController extends Controller
         }
 
         // success
-        $redirectURL = $request->redirectURL ?? route('fresns.home');
+        $redirectURL = DataHelper::getRedirectUrl($request->redirectURL);
 
         return redirect()->intended($redirectURL)->with('success', $result['message']);
     }
@@ -213,7 +195,7 @@ class ApiController extends Controller
         }
 
         // success
-        $redirectURL = $request->redirectURL ?? route('fresns.home');
+        $redirectURL = DataHelper::getRedirectUrl($request->redirectURL);
 
         return redirect()->intended($redirectURL)->with('success', $result['message']);
     }
@@ -239,7 +221,7 @@ class ApiController extends Controller
         }
 
         // success
-        $redirectURL = $request->redirectURL ?? route('fresns.home');
+        $redirectURL = DataHelper::getRedirectUrl($request->redirectURL);
 
         return redirect()->intended($redirectURL)->with('success', $result['message']);
     }

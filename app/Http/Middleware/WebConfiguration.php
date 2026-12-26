@@ -29,8 +29,6 @@ class WebConfiguration
         $langTag = $this->checkLangTag($request);
 
         // check config
-        $themeFskey = fs_theme('fskey');
-
         $cacheKey = 'fresns_web_middleware';
         $cacheTags = ['fresnsWeb', 'fresnsWebConfigs'];
 
@@ -44,15 +42,6 @@ class WebConfiguration
                     'message' => "<p>{$deactivateDescribe}</p>",
                     'code' => 503,
                 ], 503);
-            }
-
-            if (! $themeFskey) {
-                $errorMessage = Browser::isMobile() ? '<p>'.__('WebsiteEngine::tips.errorMobileFskey').'</p>' : '<p>'.__('WebsiteEngine::tips.errorDesktopFskey').'</p>';
-
-                return Response::view('error', [
-                    'message' => $errorMessage.'<p>'.__('WebsiteEngine::tips.settingTip').'</p>',
-                    'code' => 400,
-                ], 400);
             }
 
             if (is_local_api()) {
@@ -87,23 +76,35 @@ class WebConfiguration
             CacheHelper::put($ulid, $cacheKey, $cacheTags);
         }
 
-        // set view
+        // check theme (desktop and mobile are configured separately, so it is not covered by the cache)
         $themeFskey = fs_theme('fskey');
-        if ($themeFskey) {
-            View::addLocation(base_path("themes/{$themeFskey}"));
+        if (! $themeFskey) {
+            $errorMessage = Browser::isMobile() ? '<p>'.__('WebsiteEngine::tips.errorMobileFskey').'</p>' : '<p>'.__('WebsiteEngine::tips.errorDesktopFskey').'</p>';
 
-            $currentPaths = View::getFinder()->getPaths();
-
-            $currentPaths = array_unique($currentPaths);
-
-            array_unshift($currentPaths, base_path("themes/{$themeFskey}"));
-
-            View::getFinder()->setPaths($currentPaths);
+            return Response::view('error', [
+                'message' => $errorMessage.'<p>'.__('WebsiteEngine::tips.settingTip').'</p>',
+                'code' => 400,
+            ], 400);
         }
+
+        // set view
+        View::addLocation(base_path("themes/{$themeFskey}"));
+
+        $currentPaths = View::getFinder()->getPaths();
+
+        $currentPaths = array_unique($currentPaths);
+
+        array_unshift($currentPaths, base_path("themes/{$themeFskey}"));
+
+        View::getFinder()->setPaths($currentPaths);
 
         // set headers
         if (is_local_api()) {
-            $this->setHeaders($request, $langTag);
+            $errorResponse = $this->setHeaders($request, $langTag);
+
+            if ($errorResponse) {
+                return $errorResponse;
+            }
         }
 
         return $next($request);
@@ -134,7 +135,7 @@ class WebConfiguration
         // cookie locale
         $cookieLangTag = Cookie::get('fresns_lang_tag');
 
-        if ($cookieLangTag) {
+        if ($cookieLangTag && in_array($cookieLangTag, $supportedLanguages)) {
             App::setLocale($cookieLangTag);
 
             return $cookieLangTag;
@@ -228,6 +229,11 @@ class WebConfiguration
             ], 403);
         }
 
+        // In local mode the API controllers are called directly, without the API middleware that verifies the tokens.
+        // They trust these headers, so only a verified account and user can be passed on.
+        $isAccount = fs_account()->check();
+        $isUser = $isAccount && fs_user()->check();
+
         $headers = [
             'X-Fresns-App-Id' => $keyInfo->app_id,
             'X-Fresns-Client-Platform-Id' => $keyInfo->platform_id,
@@ -236,10 +242,10 @@ class WebConfiguration
             'X-Fresns-Client-Timezone' => Cookie::get('fresns_timezone'),
             'X-Fresns-Client-Lang-Tag' => $langTag,
             'X-Fresns-Client-Content-Format' => null,
-            'X-Fresns-Aid' => Cookie::get('fresns_aid'),
-            'X-Fresns-Aid-Token' => Cookie::get('fresns_aid_token'),
-            'X-Fresns-Uid' => Cookie::get('fresns_uid'),
-            'X-Fresns-Uid-Token' => Cookie::get('fresns_uid_token'),
+            'X-Fresns-Aid' => $isAccount ? Cookie::get('fresns_aid') : null,
+            'X-Fresns-Aid-Token' => $isAccount ? Cookie::get('fresns_aid_token') : null,
+            'X-Fresns-Uid' => $isUser ? Cookie::get('fresns_uid') : null,
+            'X-Fresns-Uid-Token' => $isUser ? Cookie::get('fresns_uid_token') : null,
             'X-Fresns-Signature' => null,
             'X-Fresns-Signature-Timestamp' => time(),
         ];

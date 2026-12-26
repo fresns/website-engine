@@ -7,9 +7,10 @@
  */
 
 use Fresns\WebsiteEngine\Http\Controllers\ApiController;
+use Fresns\WebsiteEngine\Http\Middleware\ApiConfiguration;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('theme')->middleware(['web'])->group(function () {
+Route::prefix('theme')->middleware(['web', ApiConfiguration::class])->group(function () {
     Route::post('access-token', [ApiController::class, 'makeAccessToken'])->name('make-access-token');
 
     Route::get('actions/{path}', [ApiController::class, 'apiGet'])->where('path', '.*')->name('get');

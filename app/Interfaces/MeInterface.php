@@ -41,9 +41,7 @@ class MeInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -72,9 +70,7 @@ class MeInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -103,9 +99,7 @@ class MeInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -134,9 +128,7 @@ class MeInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -152,7 +144,7 @@ class MeInterface
             $request = Request::create("/api/fresns/v1/global/{$type}/archives", 'GET');
 
             $apiController = new GlobalController();
-            $response = $apiController->archives('user', $request);
+            $response = $apiController->archives($type, $request);
 
             if (is_array($response)) {
                 $result = $response;
@@ -165,9 +157,7 @@ class MeInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;

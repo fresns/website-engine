@@ -43,9 +43,7 @@ class HashtagInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -60,13 +58,9 @@ class HashtagInterface
         };
 
         if (fs_config('site_mode') == 'private' && fs_config('site_private_end_after') == 1 && fs_user('detail.expired')) {
-            $results = [
-                'hashtag' => DataHelper::getApiDataTemplate('detail'),
-                'posts' => PostInterface::list($query),
-                'comments' => CommentInterface::list($query),
-            ];
+            $result = DataHelper::getApiDataTemplate('detail');
 
-            return $results;
+            throw new ErrorException($result['message'], $result['code']);
         }
 
         if (is_remote_api()) {
@@ -144,9 +138,7 @@ class HashtagInterface
                     break;
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;
@@ -199,9 +191,7 @@ class HashtagInterface
                 throw new ErrorException($results['hashtag']['message'], $results['hashtag']['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;

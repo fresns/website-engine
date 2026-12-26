@@ -43,9 +43,7 @@ class PostInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -78,9 +76,7 @@ class PostInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -89,13 +85,9 @@ class PostInterface
     public static function detail(string $pid, ?array $query = []): array
     {
         if (fs_config('site_mode') == 'private' && fs_config('site_private_end_after') == 1 && fs_user('detail.expired')) {
-            $results = [
-                'post' => DataHelper::getApiDataTemplate('detail'),
-                'comments' => CommentInterface::list($query),
-                'stickies' => CommentInterface::list($query),
-            ];
+            $result = DataHelper::getApiDataTemplate('detail');
 
-            return $results;
+            throw new ErrorException($result['message'], $result['code']);
         }
 
         if (is_remote_api()) {
@@ -119,6 +111,7 @@ class PostInterface
                         'pid' => $pid,
                         'sticky' => true,
                     ],
+                    'optional' => true,
                 ],
             ];
 
@@ -153,9 +146,7 @@ class PostInterface
                 ]),
             ];
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;
@@ -208,9 +199,7 @@ class PostInterface
                 throw new ErrorException($results['post']['message'], $results['post']['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;

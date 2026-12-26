@@ -43,9 +43,7 @@ class UserInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -78,9 +76,7 @@ class UserInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -103,6 +99,7 @@ class UserInterface
                         'pageSize' => 3,
                         'page' => 1,
                     ],
+                    'optional' => true,
                 ],
             ];
 
@@ -276,9 +273,7 @@ class UserInterface
                 throw new ErrorException($results['profile']['message'], $results['profile']['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;

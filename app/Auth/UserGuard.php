@@ -10,6 +10,7 @@ namespace Fresns\WebsiteEngine\Auth;
 
 use App\Helpers\CacheHelper;
 use App\Models\File;
+use Fresns\WebsiteEngine\Exceptions\ErrorException;
 use Fresns\WebsiteEngine\Helpers\DataHelper;
 use Fresns\WebsiteEngine\Helpers\HttpHelper;
 use GuzzleHttp\Exception\GuzzleException;
@@ -126,26 +127,27 @@ class UserGuard implements Guard
         $token = Cookie::get('fresns_uid_token');
 
         if ($uid && $token) {
-            try {
-                $langTag = fs_theme('lang');
+            $langTag = fs_theme('lang');
 
-                $cacheKey = "fresns_web_user_{$uid}_{$langTag}";
-                $cacheTag = 'fresnsWeb';
+            $cacheKey = "fresns_web_user_{$uid}_{$langTag}";
+            $cacheTag = 'fresnsWeb';
 
-                $result = CacheHelper::get($cacheKey, $cacheTag);
+            $result = CacheHelper::get($cacheKey, $cacheTag);
 
-                if (empty($result)) {
+            // The cookies are not encrypted and can be edited by the visitor,
+            // so the cached user is only valid for tokens already verified by the API.
+            $tokenHash = hash('sha256', $token);
+            $verifiedTokens = $result['verifiedTokens'] ?? [];
+
+            if (! in_array($tokenHash, $verifiedTokens, true)) {
+                try {
                     $result = HttpHelper::get("/api/fresns/v1/user/{$uid}/detail");
-
-                    $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_ALL);
-                    CacheHelper::put($result, $cacheKey, $cacheTag, $cacheTime);
-                }
-
-                if ($result['code'] != 0) {
-                    $this->user = null;
+                } catch (ErrorException $e) {
+                    // Do not request again during the current visit
                     $this->loggedOut = true;
 
-                    if (in_array($result['code'], [31601, 31602, 31603])) {
+                    // Only an invalid login clears the cookies, a temporary API failure does not
+                    if (in_array($e->getCode(), [31103, 31501, 31502, 31503, 31504, 31505, 31601, 31602, 31603])) {
                         Cookie::queue(Cookie::forget('fresns_uid'));
                         Cookie::queue(Cookie::forget('fresns_uid_token'));
 
@@ -153,19 +155,16 @@ class UserGuard implements Guard
                         Cookie::queue(Cookie::forget('fresns_account_center_uid_token'));
                     }
 
-                    return null;
+                    throw $e;
                 }
 
-                $this->user = data_get($result, 'data');
-            } catch (\Throwable $e) {
-                Cookie::queue(Cookie::forget('fresns_uid'));
-                Cookie::queue(Cookie::forget('fresns_uid_token'));
+                $result['verifiedTokens'] = array_slice([...$verifiedTokens, $tokenHash], -10);
 
-                Cookie::queue(Cookie::forget('fresns_account_center_uid'));
-                Cookie::queue(Cookie::forget('fresns_account_center_uid_token'));
-
-                throw $e;
+                $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_ALL);
+                CacheHelper::put($result, $cacheKey, $cacheTag, $cacheTime);
             }
+
+            $this->user = data_get($result, 'data');
         }
 
         if ($key) {

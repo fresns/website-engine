@@ -19,7 +19,7 @@ class MessageController extends Controller
     // index
     public function index(Request $request)
     {
-        $results = MessageInterface::list();
+        $results = MessageInterface::list($request->all());
 
         // ajax
         if ($request->ajax()) {
@@ -55,7 +55,7 @@ class MessageController extends Controller
 
         $uid = fs_user('detail.uid');
 
-        CacheHelper::forgetFresnsMultilingual("fresns_web_user_panel_{$uid}", 'fresnsWeb');
+        CacheHelper::forgetFresnsMultilingual("fresns_web_user_overview_{$uid}", 'fresnsWeb');
 
         // ajax
         if ($request->ajax()) {

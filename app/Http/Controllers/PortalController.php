@@ -43,7 +43,7 @@ class PortalController extends Controller
 
     public function login(Request $request)
     {
-        $redirectURL = $request->redirectURL ?? route('fresns.home');
+        $redirectURL = DataHelper::getRedirectUrl($request->redirectURL);
 
         if (fs_user()->check()) {
             return redirect()->intended($redirectURL);

@@ -132,7 +132,9 @@ class ThemeFunctionController extends Controller
             $itemKey = $item['itemKey'] ?? null;
             $itemType = $item['itemType'] ? Str::lower($item['itemType']) : null;
 
-            if (! $itemKey || ! $itemType || ! $request->$itemKey) {
+            // A theme can split its settings into several forms, so items that are not submitted keep their value.
+            // Submitted but empty items are cleared.
+            if (! $itemKey || ! $itemType || ! $request->has($itemKey)) {
                 continue;
             }
 

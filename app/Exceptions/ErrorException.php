@@ -13,6 +13,25 @@ use Illuminate\Support\Facades\View;
 
 class ErrorException extends \Exception
 {
+    // Convert an exception thrown by the local API controllers.
+    // Only expected errors keep their message, the rest is logged and hidden from the visitor.
+    public static function fromException(\Throwable $e): self
+    {
+        if ($e instanceof self) {
+            return $e;
+        }
+
+        if ($e instanceof \App\Fresns\Api\Exceptions\ResponseException
+            || $e instanceof \Fresns\DTO\Exceptions\ResponseException
+            || $e instanceof \Fresns\CmdWordManager\Exceptions\ResponseException) {
+            return new self($e->getMessage(), (int) $e->getCode() ?: 10000);
+        }
+
+        report($e);
+
+        return new self('Operation failed, please try again', 30008);
+    }
+
     public function render()
     {
         if (request()->wantsJson()) {
@@ -71,6 +90,7 @@ class ErrorException extends \Exception
             $originalPaths = $finder->getPaths();
 
             $finder->setPaths([resource_path('views')]);
+            $finder->flush(); // the theme error view may already be resolved, and it requests the API again
 
             if (in_array($this->getCode(), [31103, 31501, 31502, 31503, 31504, 31505])) {
                 fs_account()->logout();
@@ -86,6 +106,7 @@ class ErrorException extends \Exception
             ], 500);
 
             $finder->setPaths($originalPaths);
+            $finder->flush();
 
             return $response;
         }
@@ -106,13 +127,24 @@ class ErrorException extends \Exception
         }
 
         // Other
+        // The home page is the last fallback, and a page opened by the redirects below must not redirect again.
+        // Otherwise the browser ends up in a redirect loop.
+        if (request()->routeIs('fresns.home') || session()->has('failure')) {
+            return Response::view('error', [
+                'code' => $this->getCode(),
+                'message' => $this->getMessage(),
+            ], 500);
+        }
+
         $previousUrl = url()->previous();
         $currentUrl = url()->current();
 
         $previousPath = parse_url($previousUrl, PHP_URL_PATH);
         $currentPath = parse_url($currentUrl, PHP_URL_PATH);
 
-        if ($previousPath == $currentPath) {
+        $isExternal = parse_url($previousUrl, PHP_URL_HOST) != request()->getHost();
+
+        if ($isExternal || $previousPath == $currentPath) {
             return redirect()->route('fresns.home')->with([
                 'code' => $this->getCode(),
                 'failure' => $this->getMessage(),

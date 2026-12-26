@@ -16,6 +16,7 @@ use Fresns\WebsiteEngine\Helpers\DataHelper;
 use Fresns\WebsiteEngine\Helpers\HttpHelper;
 use hisorange\BrowserDetect\Parser as Browser;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 // is_local_api
@@ -48,20 +49,19 @@ if (! function_exists('fs_status')) {
         $statusJson = CacheHelper::get($cacheKey, $cacheTags);
 
         if (empty($statusJson)) {
-            $isLocal = is_local_api();
-
-            $localApiHost = config('app.url');
-            $remoteApiHost = ConfigHelper::fresnsConfigByItemKey('website_engine_api_host');
-
-            $apiHost = $isLocal ? $localApiHost : $remoteApiHost;
-
-            $fileUrl = $apiHost.'/status.json';
-            $client = new \GuzzleHttp\Client(['verify' => false]);
-
             try {
-                $response = $client->request('GET', $fileUrl);
-                $statusJson = json_decode($response->getBody(), true);
-            } catch (\GuzzleHttp\Exception\RequestException $e) {
+                if (is_local_api()) {
+                    $statusFile = public_path('status.json');
+                    $statusJson = is_file($statusFile) ? json_decode(file_get_contents($statusFile), true) : null;
+                } else {
+                    $response = Http::timeout(10)->get(HttpHelper::getBaseUrl().'/status.json');
+                    $statusJson = $response->ok() ? $response->json() : null;
+                }
+            } catch (\Exception $e) {
+                $statusJson = null;
+            }
+
+            if (! is_array($statusJson)) {
                 $statusJson = [
                     'name' => 'Fresns',
                     'activate' => true,

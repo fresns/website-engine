@@ -43,9 +43,7 @@ class CommentInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -78,9 +76,7 @@ class CommentInterface
                 throw new ErrorException($result['message'], $result['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $result;
@@ -89,12 +85,9 @@ class CommentInterface
     public static function detail(string $cid, ?array $query = []): array
     {
         if (fs_config('site_mode') == 'private' && fs_config('site_private_end_after') == 1 && fs_user('detail.expired')) {
-            $results = [
-                'comment' => DataHelper::getApiDataTemplate('detail'),
-                'comments' => CommentInterface::list($query),
-            ];
+            $result = DataHelper::getApiDataTemplate('detail');
 
-            return $results;
+            throw new ErrorException($result['message'], $result['code']);
         }
 
         if (is_remote_api()) {
@@ -139,9 +132,7 @@ class CommentInterface
                 'comments' => CommentInterface::list($query),
             ];
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;
@@ -194,9 +185,7 @@ class CommentInterface
                 throw new ErrorException($results['comment']['message'], $results['comment']['code']);
             }
         } catch (\Exception $e) {
-            $code = (int) $e->getCode();
-
-            throw new ErrorException($e->getMessage(), $code);
+            throw ErrorException::fromException($e);
         }
 
         return $results;

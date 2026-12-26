@@ -46,6 +46,36 @@ class DataHelper
         Cookie::queue('fresns_uid_token', $uidToken, $cookieMinutes);
     }
 
+    // get redirect url (only urls of this website are allowed, everything else falls back to the home page)
+    public static function getRedirectUrl(mixed $url): string
+    {
+        $homeUrl = route('fresns.home');
+
+        // browsers treat a backslash as a slash and ignore control characters
+        if (! is_string($url) || preg_match('/[\x00-\x1F\x7F\\\\]/', $url)) {
+            return $homeUrl;
+        }
+
+        // relative path, but not a protocol-relative url
+        if (Str::startsWith($url, '/') && ! Str::startsWith($url, '//')) {
+            return $url;
+        }
+
+        $scheme = Str::lower((string) parse_url($url, PHP_URL_SCHEME));
+        $host = Str::lower((string) parse_url($url, PHP_URL_HOST));
+
+        $siteHosts = array_filter([
+            Str::lower(request()->getHost()),
+            Str::lower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
+        ]);
+
+        if (in_array($scheme, ['http', 'https']) && in_array($host, $siteHosts, true)) {
+            return $url;
+        }
+
+        return $homeUrl;
+    }
+
     // get api data
     public static function getApiDataTemplate(?string $type = 'list'): array
     {
@@ -77,7 +107,7 @@ class DataHelper
     }
 
     // get editor url
-    public static function getEditorUrl(string $url, string $type, ?string $did = null, ?string $fsid = null): string
+    public static function getEditorUrl(string $url, string $type, ?string $did = null, ?string $fsid = null, ?string $pid = null): string
     {
         $headers = Arr::except(HttpHelper::getHeaders(), ['Accept']);
 
@@ -105,6 +135,11 @@ class DataHelper
             };
 
             $pluginUrl = Str::replace($fsidName, $fsid, $pluginUrl);
+        }
+
+        // the post a comment belongs to
+        if ($pid) {
+            $pluginUrl = Str::replace('{pid}', $pid, $pluginUrl);
         }
 
         return $pluginUrl;
@@ -202,18 +237,40 @@ class DataHelper
         return $listArr ?? [];
     }
 
-    // get fresns sticky posts
-    public static function getFresnsStickyPosts(?string $gid = null): array
+    // get sticky cache key
+    // The API returns the content as seen by the current user, so every user needs a separate cache.
+    // The main program only clears "{$baseKey}_{langTag}", so that key holds a version which is part of the user keys.
+    private static function getStickyCacheKey(string $baseKey, string $cacheTag): string
     {
         $langTag = fs_theme('lang');
 
+        $versionKey = "{$baseKey}_{$langTag}";
+        $version = CacheHelper::get($versionKey, $cacheTag);
+
+        if (empty($version)) {
+            $version = Str::random(8);
+
+            $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_ALL, 360);
+            CacheHelper::put($version, $versionKey, $cacheTag, $cacheTime);
+        }
+
+        $uid = fs_user()->check() ? fs_user('detail.uid') : 'guest';
+
+        return "{$versionKey}_{$version}_by_{$uid}";
+    }
+
+    // get fresns sticky posts
+    public static function getFresnsStickyPosts(?string $gid = null): array
+    {
+        $cacheTag = 'fresnsWeb';
+
         if (empty($gid)) {
-            $cacheKey = "fresns_web_sticky_posts_by_global_{$langTag}";
+            $cacheKey = self::getStickyCacheKey('fresns_web_sticky_posts_by_global', $cacheTag);
             $query = [
                 'stickyState' => 3,
             ];
         } else {
-            $cacheKey = "fresns_web_sticky_posts_by_group_{$gid}_{$langTag}";
+            $cacheKey = self::getStickyCacheKey("fresns_web_sticky_posts_by_group_{$gid}", $cacheTag);
             $query = [
                 'gid' => $gid,
                 'stickyState' => 2,
@@ -226,8 +283,6 @@ class DataHelper
             return [];
         }
 
-        $cacheTag = 'fresnsWeb';
-
         // get cache
         $listArr = CacheHelper::get($cacheKey, $cacheTag);
 
@@ -236,7 +291,7 @@ class DataHelper
 
             $listArr = data_get($result, 'data.list', []);
 
-            $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_ALL, 360);
+            $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_ALL, 60);
             CacheHelper::put($listArr, $cacheKey, $cacheTag, $cacheTime);
         }
 
@@ -246,10 +301,8 @@ class DataHelper
     // get fresns sticky comments
     public static function getFresnsStickyComments(string $pid): array
     {
-        $langTag = fs_theme('lang');
-
-        $cacheKey = "fresns_web_sticky_comments_by_{$pid}_{$langTag}";
         $cacheTag = 'fresnsWeb';
+        $cacheKey = self::getStickyCacheKey("fresns_web_sticky_comments_by_{$pid}", $cacheTag);
 
         // is known to be empty
         $isKnownEmpty = CacheHelper::isKnownEmpty($cacheKey);
@@ -268,7 +321,7 @@ class DataHelper
 
             $listArr = data_get($result, 'data.list', []);
 
-            $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_ALL, 360);
+            $cacheTime = CacheHelper::fresnsCacheTimeByFileType(File::TYPE_ALL, 60);
             CacheHelper::put($listArr, $cacheKey, $cacheTag, $cacheTime);
         }
 
