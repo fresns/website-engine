@@ -14,7 +14,7 @@ use App\Utilities\ArrUtility;
 use Fresns\WebsiteEngine\Auth\UserGuard;
 use Fresns\WebsiteEngine\Helpers\DataHelper;
 use Fresns\WebsiteEngine\Helpers\HttpHelper;
-use hisorange\BrowserDetect\Parser as Browser;
+use hisorange\BrowserDetect\Facade as Browser;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
